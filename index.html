@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة العمل الإضافي </title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 25px; 
+            background-color: #f4f7f6; 
+            color: #333;
+            direction: rtl;
+        }
+        h2 { 
+            color: #2e7d32; 
+            text-align: center; 
+            margin-bottom: 25px; 
+            font-weight: bold;
+        }
+        .form-container { 
+            background: #fff; 
+            padding: 25px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06); 
+            margin-bottom: 25px; 
+        }
+        .form-row { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 15px; 
+            margin-bottom: 15px; 
+        }
+        .form-group { 
+            flex: 1; 
+            min-width: 200px; 
+        }
+        .form-group label { 
+            display: block; 
+            font-weight: bold; 
+            margin-bottom: 8px; 
+            color: #1b5e20;
+            font-size: 14px;
+        }
+        input, select { 
+            width: 100%; 
+            padding: 10px; 
+            border: 1px solid #b0bec5; 
+            border-radius: 5px; 
+            box-sizing: border-box; 
+            font-size: 14px;
+            background-color: #fafafa;
+        }
+        input:focus, select:focus {
+            border-color: #2e7d32;
+            background-color: #fff;
+            outline: none;
+        }
+        .btn-container { 
+            display: flex; 
+            gap: 15px; 
+            margin-top: 20px; 
+        }
+        button { 
+            color: white; 
+            border: none; 
+            padding: 12px 25px; 
+            cursor: pointer; 
+            border-radius: 5px; 
+            font-weight: bold; 
+            font-size: 15px; 
+        }
+        .btn-add { background-color: #2e7d32; }
+        .btn-add:hover { background-color: #1b5e20; }
+        .btn-export { background-color: #0288d1; }
+        .btn-export:hover { background-color: #01579b; }
+        .btn-clear { background-color: #d32f2f; }
+        .btn-clear:hover { background-color: #c62828; }
+        
+        /* حاوية الجدول المدعومة بشريط سحب جانبي وأسفل عند الحاجة */
+        .table-responsive {
+            width: 100%;
+            max-height: 450px; /* تحديد ارتفاع أقصى ليظهر شريط السحب على الجنب تلقائياً */
+            overflow-y: auto;  /* تفعيل السحب العمودي الجانبي */
+            overflow-x: auto;  /* تفعيل السحب الأفقي */
+            margin-top: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border-radius: 6px;
+            border: 1px solid #cfd8dc;
+        }
+        
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            background: white; 
+            min-width: 1600px;
+        }
+        
+        /* تثبيت رأس الجدول أثناء السحب لأسفل */
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #2e7d32; 
+            color: white; 
+            font-weight: bold; 
+        }
+        
+        th, td { 
+            border: 1px solid #cfd8dc; 
+            padding: 12px 10px; 
+            text-align: center; 
+            font-size: 14px; 
+            white-space: nowrap; 
+        }
+        
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        
+        .total-hours-cell { 
+            background-color: #ffd600 !important; 
+            font-weight: bold; 
+            color: #000; 
+        }
+
+        /* تحسين شكل شريط السحب ليكون مريحاً على الجنب */
+        .table-responsive::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        .table-responsive::-webkit-scrollbar-thumb {
+            background: #b0bec5;
+            border-radius: 5px;
+        }
+        .table-responsive::-webkit-scrollbar-thumb:hover {
+            background: #78909c;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>📊 نظام تسجيل ومتابعة العمل الإضافي</h2>
+
+    <div class="form-container">
+        <div class="form-row">
+            <div class="form-group">
+                <label> اسم الموظف:</label>
+                <input type="text" id="empName" placeholder="اسم الموظف كامل   ">
+            </div>
+            <div class="form-group">
+                <label> (نوع الطلب):</label>
+                <select id="requestType">
+                    <option value="تحت الطلب">تحت الطلب</option>
+                    <option value="طارئ">طارئ</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>نوع العمل (Overtime):</label>
+                <select id="overtimeType">
+                    <option value="Oncall">Oncall</option>
+                    <option value="OverTime">OverTime</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group" style="flex: 2;">
+                <label>وصف العمل التفصيلي:</label>
+                <input type="text" id="workDesc" placeholder="مثال: محطة HVT -....متابعة أعمال الحفر شركة ">
+            </div>
+            <div class="form-group">
+                <label>التاريخ:</label>
+                <input type="date" id="workDate">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>ساعة (بداية):</label>
+                <input type="number" id="startHour" min="0" max="23" placeholder="مثال: 16">
+            </div>
+            <div class="form-group">
+                <label>دقيقة (بداية):</label>
+                <input type="number" id="startMinute" min="0" max="59" value="0">
+            </div>
+            <div class="form-group">
+                <label>ساعة (نهاية):</label>
+                <input type="number" id="endHour" min="0" max="23" placeholder="مثال: 20">
+            </div>
+            <div class="form-group">
+                <label>دقيقة (نهاية):</label>
+                <input type="number" id="endMinute" min="0" max="59" value="0">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>أمر العمل (اختياري):</label>
+                <input type="text" id="workOrder" placeholder="رقم أمر العمل إن وجد">
+            </div>
+            <div class="form-group" style="flex: 3; visibility: hidden;"></div>
+        </div>
+
+        <div class="btn-container">
+            <button class="btn-add" onclick="addOvertimeRow()">إضافة السجل للجدول ➕</button>
+            <button class="btn-export" onclick="exportToExcelStrict()">تحميل كملف Excel مطابق 📥</button>
+            <button class="btn-clear" onclick="clearAllData()">مسح كل البيانات 🗑️</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table id="mainAttendanceTable">
+            <thead>
+                <tr>
+                    <th>التأكد من الاسم</th>
+                    <th>ت</th>
+                    <th>Overtime</th>
+                    <th>وصف العمل</th>
+                    <th>سنة</th>
+                    <th>شهر</th>
+                    <th>يوم</th>
+                    <th>دقيقة (بداية)</th>
+                    <th>ساعة (بداية)</th>
+                    <th>دقيقة (نهاية)</th>
+                    <th>ساعة (نهاية)</th>
+                    <th style="background-color: #ffd600; color: black;">اجماعي الساعات</th>
+                    <th>أمر العمل</th>
+                </tr>
+            </thead>
+            <tbody id="overtimeTableBody">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        document.getElementById('workDate').valueAsDate = new Date();
+        document.addEventListener("DOMContentLoaded", loadSavedData);
+
+        function addOvertimeRow() {
+            let empName = document.getElementById("empName").value.trim();
+            let requestType = document.getElementById("requestType").value;
+            let overtimeType = document.getElementById("overtimeType").value;
+            let workDesc = document.getElementById("workDesc").value.trim();
+            let workDate = document.getElementById("workDate").value;
+            let workOrder = document.getElementById("workOrder").value.trim() || "لا يوجد";
+            
+            let startHourInput = document.getElementById("startHour").value;
+            let startMinuteInput = document.getElementById("startMinute").value;
+            let endHourInput = document.getElementById("endHour").value;
+            let endMinuteInput = document.getElementById("endMinute").value;
+
+            if (empName === "" || workDesc === "" || workDate === "" || startHourInput === "" || endHourInput === "") {
+                alert("يرجى تعبئة الحقول الأساسية وتحديد الوقت!");
+                return;
+            }
+
+            let startHour = parseInt(startHourInput);
+            let startMinute = parseInt(startMinuteInput) || 0;
+            let endHour = parseInt(endHourInput);
+            let endMinute = parseInt(endMinuteInput) || 0;
+
+            let dateObj = new Date(workDate);
+            let year = dateObj.getFullYear();
+            let month = dateObj.getMonth() + 1;
+            let day = dateObj.getDate();
+
+            let startTotalMinutes = (startHour * 60) + startMinute;
+            let endTotalMinutes = (endHour * 60) + endMinute;
+            
+            if (endTotalMinutes < startTotalMinutes) {
+                endTotalMinutes += 24 * 60; // حساب تخطي الوقت لمنتصف الليل
+            }
+
+            let diffMinutes = endTotalMinutes - startTotalMinutes;
+            let calcHours = Math.floor(diffMinutes / 60);
+            let calcMinutes = diffMinutes % 60;
+
+            let displayMinutes = calcMinutes < 10 ? "0" + calcMinutes : calcMinutes;
+            let totalHours = calcHours + ":" + displayMinutes;
+
+            let record = { empName, requestType, overtimeType, workDesc, year, month, day, startMinute, startHour, endMinute, endHour, totalHours, workOrder };
+
+            saveRecordToLocalStorage(record);
+            appendRowToTable(record);
+
+            document.getElementById("workDesc").value = "";
+            document.getElementById("startHour").value = "";
+            document.getElementById("startMinute").value = "0";
+            document.getElementById("endHour").value = "";
+            document.getElementById("endMinute").value = "0";
+            document.getElementById("workOrder").value = "";
+        }
+
+        function appendRowToTable(record) {
+            let tableBody = document.getElementById("overtimeTableBody");
+            let newRow = document.createElement("tr");
+
+            newRow.innerHTML = `
+                <td style="font-weight: bold; text-align: right;">${record.empName}</td>
+                <td>${record.requestType}</td>
+                <td>${record.overtimeType}</td>
+                <td style="text-align: right;">${record.workDesc}</td>
+                <td>${record.year}</td>
+                <td>${record.month}</td>
+                <td>${record.day}</td>
+                <td>${record.startMinute}</td>
+                <td>${record.startHour}</td>
+                <td>${record.endMinute}</td>
+                <td>${record.endHour}</td>
+                <td class="total-hours-cell">${record.totalHours}</td>
+                <td>${record.workOrder}</td>
+            `;
+            tableBody.appendChild(newRow);
+        }
+
+        function saveRecordToLocalStorage(record) {
+            let records = JSON.parse(localStorage.getItem("overtimeRecords")) || [];
+            records.push(record);
+            localStorage.setItem("overtimeRecords", JSON.stringify(records));
+        }
+
+        function loadSavedData() {
+            let records = JSON.parse(localStorage.getItem("overtimeRecords")) || [];
+            records.forEach(record => appendRowToTable(record));
+        }
+
+        function clearAllData() {
+            if (confirm("هل تريدين مسح الجدول وبدء كشف جديد؟")) {
+                localStorage.removeItem("overtimeRecords");
+                document.getElementById("overtimeTableBody").innerHTML = "";
+            }
+        }
+
+        function exportToExcelStrict() {
+            let records = JSON.parse(localStorage.getItem("overtimeRecords")) || [];
+            if (records.length === 0) {
+                alert("الجدول فارغ!");
+                return;
+            }
+
+            let dataArray = [];
+            dataArray.push([
+                "التأكد من الاسم", "ت", "Overtime", "وصف العمل", 
+                "سنة", "شهر", "يوم", "دقيقة (بداية)", "ساعة (بداية)", 
+                "دقيقة (نهاية)", "ساعة (نهاية)", "اجماعي الساعات", "أمر العمل"
+            ]);
+
+            records.forEach(r => {
+                dataArray.push([
+                    r.empName, r.requestType, r.overtimeType, r.workDesc,
+                    r.year, r.month, r.day, r.startMinute, r.startHour,
+                    r.endMinute, r.endHour, r.totalHours, r.workOrder
+                ]);
+            });
+
+            let worksheet = XLSX.utils.aoa_to_sheet(dataArray);
+
+            // تباعد أعمدة ملف إكسل لمنع انضغاط النصوص فور الفتح
+            worksheet['!cols'] = [
+                { wch: 45 }, { wch: 15 }, { wch: 15 }, { wch: 65 },
+                { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 15 },
+                { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 18 }, { wch: 18 }
+            ];
+
+            let workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "العمل الاضافي الاساسي");
+            
+            if(!workbook.Workbook) workbook.Workbook = {};
+            if(!workbook.Workbook.Views) workbook.Workbook.Views = [{}];
+            workbook.Workbook.Views[0].RTL = true;
+
+            XLSX.writeFile(workbook, "العمل_الاضافي_الاساسي_إصدار_رغد.xlsx");
+        }
+    </script>
+</body>
+</html>
